@@ -12,6 +12,7 @@ from homeassistant.components.notify import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv, template
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -35,7 +36,7 @@ async def _async_send_to_api(
     hass: HomeAssistant,
     api: Any,
     message: str,
-    title: str | None = None, # not used for now, but could be used in the future for more advanced notifications
+    title: str | None = None, # not sent to the device, only usable as {{ title }} in default layout settings
     data: dict[str, Any] | None = None,
 ) -> None:
     """Send a notification payload to a single API instance."""
@@ -52,7 +53,9 @@ async def _async_send_to_api(
         await api.async_dismiss_notification()
         return
 
-    payload["text"] = message
+    # firmware rejects top-level text next to a layout, the layout carries its own
+    if "layout" not in payload:
+        payload["text"] = message
     await api.async_notify(payload)
 
 
@@ -96,9 +99,14 @@ class AwtrixNotifyEntity(NotifyEntity):
     async def async_send_message(self, message: str, title: str | None = None, data: dict[str, Any] | None = None) -> None:
         """Send a standard notify message."""
 
-        data = data or {}
         if not data:
-            data |= self.default_notification_settings
+            data = dict(self.default_notification_settings)
+            if message and "layout" in data:
+                data["layout"] = template.render_complex(
+                    cv.template_complex(data["layout"]),
+                    {"message": message, "title": title or ""},
+                    parse_result=False,
+                )
 
         await _async_send_to_api(
             self.coordinator.hass,

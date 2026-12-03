@@ -117,6 +117,47 @@ data:
   title: Alert
 ```
 
+### Layout in default notification settings
+
+`notify.send_message` can only pass `message` and `title`. To use a `layout`, put it into the integration option **Default notification settings**. Strings inside `layout` are Jinja templates with `message` and `title` variables:
+
+```yaml
+sound:
+  file: 0028_beep-beep
+repeat: 2
+layout:
+  version: 1
+  regions:
+    - id: icon
+      box:
+        - 0
+        - 0
+        - 8
+        - 8
+      icon: '46505'
+    - id: title
+      box:
+        - 0
+        - 0
+        - 52
+        - 8
+      text: '{{ title | default(''HA'', true) }}'
+      color: '#FF0000'
+    - id: body
+      box:
+        - 0
+        - 8
+        - 52
+        - 8
+      text: '{{ message }}'
+      textCase: asTyped
+```
+
+With a `layout` the message is not added as top-level `text`. The firmware rejects drawing keys (`text`, `textColor`, `icon`, ...) next to `layout`; set them inside the regions. `repeat`, `sound`, `durationMs`, `hold` and `stack` stay next to it.
+
+> [!IMPORTANT]
+> The option form is pre-filled with `textColor`. Delete it when you add a `layout`, otherwise the device rejects the whole notification.
+
 ### Persistent notification
 
 ```yaml
