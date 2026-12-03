@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import voluptuous as vol
+
 from homeassistant.components.notify import (
     NotifyEntity,
     NotifyEntityFeature,
@@ -12,10 +14,12 @@ from homeassistant.components.notify import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_DEVICE_ID
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv, template
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .awtrix_ng_api import AwtrixNgApiError
 from .common import getIcon
 from .const import DOMAIN
 from .coordinator import AwtrixCoordinator
@@ -49,14 +53,17 @@ async def _async_send_to_api(
         if icon:
             payload["icon"] = icon
 
-    if not message:
-        await api.async_dismiss_notification()
-        return
+    try:
+        if not message:
+            await api.async_dismiss_notification()
+            return
 
-    # firmware rejects top-level text next to a layout, the layout carries its own
-    if "layout" not in payload:
-        payload["text"] = message
-    await api.async_notify(payload)
+        # firmware rejects top-level text next to a layout, the layout carries its own
+        if "layout" not in payload:
+            payload["text"] = message
+        await api.async_notify(payload)
+    except AwtrixNgApiError as err:
+        raise HomeAssistantError(str(err)) from err
 
 
 PARALLEL_UPDATES = 1
@@ -102,8 +109,12 @@ class AwtrixNotifyEntity(NotifyEntity):
         if not data:
             data = dict(self.default_notification_settings)
             if message and "layout" in data:
+                try:
+                    layout = cv.template_complex(data["layout"])
+                except vol.Invalid as err:
+                    raise HomeAssistantError(str(err)) from err
                 data["layout"] = template.render_complex(
-                    cv.template_complex(data["layout"]),
+                    layout,
                     {"message": message, "title": title or ""},
                     parse_result=False,
                 )

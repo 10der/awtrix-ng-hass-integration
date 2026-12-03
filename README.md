@@ -2,7 +2,7 @@
 
 > [!WARNING]
 > **This project is abandoned and no longer maintained.**
-> A new integration, **[Awtrix Studio](https://github.com/3615nulsi/ha-awtrix-studio)**, fully covers everything this project does (and more) and is actively developed. Please migrate to it. This repository receives no further features or fixes (last release: v0.2.14).
+> A new integration, **[Awtrix Studio](https://github.com/3615nulsi/ha-awtrix-studio)**, fully covers everything this project does (and more) and is actively developed. Please migrate to it. This repository receives no further features or fixes (last release: v0.2.15).
 
 ![release](https://img.shields.io/github/v/release/10der/awtrix-ng-hass-integration)
 ![issues](https://img.shields.io/github/issues/10der/awtrix-ng-hass-integration)
@@ -157,6 +157,8 @@ With a `layout` the message is not added as top-level `text`. The firmware rejec
 
 > [!IMPORTANT]
 > The option form is pre-filled with `textColor`. Delete it when you add a `layout`, otherwise the device rejects the whole notification.
+
+If the device rejects a notification, or a request to it fails, the notify action fails with an error. Use `continue_on_error: true` to carry on with the automation. A device already shown as unavailable is skipped without an error (Home Assistant only logs a warning).
 
 ### Persistent notification
 
